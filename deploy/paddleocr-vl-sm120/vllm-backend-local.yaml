@@ -1,4 +1,0 @@
-# Local single-user profile for invoices and orders.
-max-model-len: 8192
-max-num-batched-tokens: 8192
-kv-cache-memory: 2147483648

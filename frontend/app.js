@@ -144,15 +144,13 @@ function requestBody(key) {
     fileType: isPdf ? 0 : 1,
     visualize: $("visualize").checked
   };
-  // The official PaddleOCR-VL Compose config does not initialize its optional
-  // document preprocessor. PP-OCR and PP-Structure do initialize orientation.
+  // PP-OCR initializes its document-orientation component.
   body.useDocOrientationClassify = $("orientation").checked;
   // Chinese invoices can receive a low-confidence page-sized `table` box.
   // 0.54 filters that box while retaining the two genuine table regions in
   // our invoice regression sample.
   if (key === "structure") body.layoutThreshold = 0.54;
-  // Seal recognition is optional and is not initialized in the current
-  // PP-Structure/PaddleOCR-VL pipeline configs, so do not send the switch.
+  // Seal recognition is optional, so do not send the switch.
   if (!key.startsWith("ocr")) body.returnMarkdownImages = false;
   return body;
 }

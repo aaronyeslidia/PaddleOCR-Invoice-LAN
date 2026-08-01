@@ -12,6 +12,25 @@ BACKEND_URL = os.getenv("OCR_BACKEND_URL", "http://pp-ocr-small-api:8080/ocr")
 PORT = int(os.getenv("PORT", "8080"))
 REQUEST_LIMIT = int(os.getenv("REQUEST_LIMIT_MB", "100")) * 1024 * 1024
 
+INDEX_HTML = """<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>订单识别 API</title><style>
+:root{color-scheme:dark;font-family:Inter,"Microsoft YaHei",sans-serif;background:#0b1017;color:#edf4ff}
+body{max-width:900px;margin:0 auto;padding:40px 20px}.card{background:#131c27;border:1px solid #263547;border-radius:18px;padding:24px;margin:18px 0}
+h1{font-size:34px;margin:0 0 8px}.muted{color:#91a2b8}.drop{display:block;border:2px dashed #3a526c;border-radius:14px;padding:30px;text-align:center;cursor:pointer}
+input{display:none}button{background:#52d6a3;color:#07130e;border:0;border-radius:10px;padding:12px 20px;font-weight:800;cursor:pointer;margin-top:14px}
+button:disabled{opacity:.45;cursor:wait}.amount{font-size:42px;color:#65e6b4;font-weight:900;margin:8px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.status{display:inline-block;padding:5px 10px;border-radius:999px;background:#203246;color:#b9c9dc;font-size:13px}
+</style></head><body><span class="status" id="health">检查服务…</span><h1>订单识别</h1><p class="muted">PP-OCRv6 small GPU · API 端口 8090</p>
+<div class="card"><label class="drop" for="file">选择或拖入订单图片<br><small class="muted">JPG、PNG、WEBP 等图片，最大 100 MB</small></label><input id="file" type="file" accept="image/*"><div id="name" class="muted"></div><button id="run" disabled>开始识别</button></div>
+<div class="card" id="result" hidden><div class="muted">消费总金额（CNY）</div><div class="amount" id="amount"></div><div class="muted">其余文字</div><pre id="text"></pre><details><summary>调试信息</summary><pre id="debug"></pre></details></div>
+<script>
+const file=document.querySelector('#file'),run=document.querySelector('#run'),result=document.querySelector('#result');
+fetch('/health').then(r=>r.json()).then(x=>health.textContent=x.status==='healthy'?'服务正常':'后端未加载').catch(()=>health.textContent='服务异常');
+file.onchange=()=>{name.textContent=file.files[0]?.name||'';run.disabled=!file.files.length};
+run.onclick=async()=>{run.disabled=true;run.textContent='识别中…';result.hidden=true;try{const f=file.files[0],data=await new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});const response=await fetch('/recognize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file:data,fileType:1})});const payload=await response.json();if(!response.ok)throw new Error(payload.error||response.status);amount.textContent='¥'+payload.total_amount;text.textContent=payload.text;debug.textContent=JSON.stringify(payload,null,2);result.hidden=false}catch(e){alert(e.message)}finally{run.disabled=false;run.textContent='开始识别'}};
+</script></body></html>"""
+
 MONEY_RE = re.compile(r"(?P<currency>[¥￥]?)\s*(?P<amount>[-−]?\d{1,7}(?:\.\d{1,2})?)")
 PRIMARY_PATTERNS = (
     (re.compile(r"(?:实付款|实付金额|支付金额)\s*[：:]?\s*[¥￥]?\s*([-−]?\d+(?:\.\d{1,2})?)"), 165),
@@ -202,7 +221,18 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(encoded)
 
+    def send_html(self, status: int, html: str) -> None:
+        encoded = html.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(encoded)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(encoded)
+
     def do_GET(self) -> None:
+        if self.path in ("/", "/index.html"):
+            return self.send_html(200, INDEX_HTML)
         if self.path == "/health":
             try:
                 health_url = BACKEND_URL.rsplit("/", 1)[0] + "/health"

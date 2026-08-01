@@ -6,6 +6,7 @@ does not load another model or consume additional model VRAM.
 ## Endpoints
 
 - `GET /health`
+- `GET /` (local upload test page)
 - `POST /recognize`
 - `POST /api/v1/orders/recognize` (versioned alias)
 

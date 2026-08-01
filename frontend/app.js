@@ -330,6 +330,25 @@ function extractInvoiceFields(payload) {
   };
   const named = entries.filter(item => /^名称[：:]/.test(item.text));
   const taxIds = entries.filter(item => /纳税人识别号[：:]/.test(item.text));
+  const noteLabel = entries.find(item => item.text === "备注");
+  const issuerEntry = entries.find(item => /开票人[：:]/.test(item.text));
+  const lowercaseTotalEntry = entries.find(item => /[（(]小写[）)]/.test(item.text));
+  const noteTop = Number(lowercaseTotalEntry?.box?.[3]) - 8;
+  const noteBottom = Number(issuerEntry?.box?.[1]) || Number(page.height) || Infinity;
+  const noteEntries = noteLabel && Number.isFinite(noteTop)
+    ? entries.filter(item => item !== noteLabel
+      && Number(item.box?.[1]) >= noteTop
+      && Number(item.box?.[3]) < noteBottom)
+    : [];
+  const noteLines = noteEntries
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .reduce((lines, item) => {
+      const line = lines[lines.length - 1];
+      if (!line || Math.abs(item.y - line.y) > 14) lines.push({ y: item.y, entries: [item] });
+      else line.entries.push(item);
+      return lines;
+    }, [])
+    .map(line => line.entries.sort((a, b) => a.x - b.x).map(item => item.text).join(" "));
   const standaloneNote = entries.find(item => item.y > (Number(page.height) || 1) * .7 && /^\d{8,}$/.test(item.text));
   const headerY = entries.find(item => item.text === "项目名称")?.y;
   const totalY = entries.find(item => item.text === "合")?.y;
@@ -373,7 +392,7 @@ function extractInvoiceFields(payload) {
     items,
     total: valueAfter(/[（(]小写[）)]\s*[¥￥]?\s*([^\n]+)/),
     totalUppercase: entries.find(item => /[圆元].*[角分]/.test(item.text))?.text || "",
-    note: standaloneNote?.text || "",
+    note: noteLines.join("\n") || standaloneNote?.text || "",
     issuer: valueAfter(/开票人[：:]\s*([^\n]+)/)
   };
 }

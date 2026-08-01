@@ -92,7 +92,7 @@ pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.55
 .invoice-grid.compact { margin-top: 14px; }
 .invoice-field { padding: 12px 14px; border-radius: 10px; background: #151e29; }
 .invoice-field span { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
-.invoice-field strong { display: block; overflow-wrap: anywhere; }
+.invoice-field strong { display: block; overflow-wrap: anywhere; white-space: pre-line; }
 .invoice-items { margin-top: 14px; overflow-x: auto; border-radius: 10px; }
 @media (max-width: 720px) { .invoice-grid { grid-template-columns: 1fr; } .invoice-summary-head { display: block; } .extract-badge { display: inline-block; margin-top: 10px; } }
 .row-number { width: 46px; color: var(--muted); }

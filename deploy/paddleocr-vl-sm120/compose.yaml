@@ -1,0 +1,192 @@
+services:
+  paddleocr-vl-api:
+    image: ccr-2vdh3abv-pub.cnc.bj.baidubce.com/paddlepaddle/paddleocr-vl:${API_IMAGE_TAG_SUFFIX}
+    container_name: paddleocr-vl-api
+    ports:
+      - "${PADDLEOCR_VL_PORT:-8080}:8080"
+    depends_on:
+      paddleocr-vlm-server:
+        condition: service_healthy
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_DEVICE_ID:-0}"]
+              capabilities: [gpu]
+    shm_size: 64g
+    user: root
+    restart: unless-stopped
+    environment:
+      - VLM_BACKEND=${VLM_BACKEND:-vllm}
+    command: /bin/bash -c "paddlex --serve --pipeline /home/paddleocr/pipeline_config_${VLM_BACKEND}.yaml"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  paddleocr-vlm-server:
+    image: ccr-2vdh3abv-pub.cnc.bj.baidubce.com/paddlepaddle/paddleocr-genai-${VLM_BACKEND}-server:${VLM_IMAGE_TAG_SUFFIX}
+    container_name: paddleocr-vlm-server
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_DEVICE_ID:-0}"]
+              capabilities: [gpu]
+    shm_size: 64g
+    user: root
+    restart: unless-stopped
+    volumes:
+      - ./vllm-backend-local.yaml:/opt/paddleocr/vllm-backend-local.yaml:ro
+    command: /bin/bash -c "paddleocr genai_server --model_name PaddleOCR-VL-1.6-0.9B --host 0.0.0.0 --port 8080 --backend ${VLM_BACKEND:-vllm} --backend_config /opt/paddleocr/vllm-backend-local.yaml"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      start_period: 300s
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  pp-ocr-api:
+    image: local/paddleocr:3.7-sm120
+    build:
+      context: .
+      dockerfile: Dockerfile.paddleocr-3.7
+      args:
+        BASE_IMAGE: ccr-2vdh3abv-pub.cnc.bj.baidubce.com/paddlepaddle/paddleocr-vl:${API_IMAGE_TAG_SUFFIX}
+    container_name: pp-ocr-api
+    ports:
+      - "${PP_OCR_PORT:-8081}:8080"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_DEVICE_ID:-0}"]
+              capabilities: [gpu]
+    shm_size: 16g
+    user: root
+    restart: unless-stopped
+    volumes:
+      - pp-ocr-models:/home/paddleocr/.paddlex/official_models
+    command: paddlex --serve --pipeline OCR --device gpu:0 --port 8080
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      start_period: 180s
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  pp-ocr-small-api:
+    image: local/paddleocr:3.7-sm120
+    container_name: pp-ocr-small-api
+    ports:
+      - "${PP_OCR_SMALL_PORT:-8083}:8080"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_DEVICE_ID:-0}"]
+              capabilities: [gpu]
+    shm_size: 16g
+    user: root
+    restart: unless-stopped
+    volumes:
+      - pp-ocr-small-models:/home/paddleocr/.paddlex/official_models
+      - ./ocr-small.yaml:/opt/paddleocr/ocr-small.yaml:ro
+    command: paddlex --serve --pipeline /opt/paddleocr/ocr-small.yaml --device gpu:0 --port 8080
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      start_period: 180s
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  pp-ocr-small-cpu-api:
+    image: local/paddleocr:3.7-cpu
+    build:
+      context: .
+      dockerfile: Dockerfile.paddleocr-cpu
+    container_name: pp-ocr-small-cpu-api
+    ports:
+      - "${PP_OCR_SMALL_CPU_PORT:-8084}:8080"
+    shm_size: 8g
+    user: root
+    restart: unless-stopped
+    environment:
+      - OMP_NUM_THREADS=16
+      - OPENBLAS_NUM_THREADS=16
+      - FLAGS_paddle_num_threads=16
+    volumes:
+      - pp-ocr-small-models:/home/paddleocr/.paddlex/official_models
+      - ./ocr-small-cpu.yaml:/opt/paddleocr/ocr-small-cpu.yaml:ro
+    command: paddlex --serve --pipeline /opt/paddleocr/ocr-small-cpu.yaml --device cpu --port 8080
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      start_period: 180s
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  pp-structure-api:
+    image: local/paddleocr:3.7-sm120
+    container_name: pp-structure-api
+    ports:
+      - "${PP_STRUCTURE_PORT:-8082}:8080"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${GPU_DEVICE_ID:-0}"]
+              capabilities: [gpu]
+    shm_size: 32g
+    user: root
+    restart: unless-stopped
+    volumes:
+      - pp-structure-models:/home/paddleocr/.paddlex/official_models
+    command: paddlex --serve --pipeline PP-StructureV3 --device gpu:0 --port 8080
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      start_period: 300s
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  test-ui:
+    build:
+      context: ../../frontend
+    image: local/paddleocr-test-ui:latest
+    container_name: paddleocr-test-ui
+    ports:
+      - "${TEST_UI_PORT:-3000}:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  model-manager:
+    build:
+      context: ../../manager
+    image: local/paddleocr-model-manager:latest
+    container_name: paddleocr-model-manager
+    env_file:
+      - .env.local
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pp-ocr-models:
+  pp-ocr-small-models:
+  pp-structure-models:

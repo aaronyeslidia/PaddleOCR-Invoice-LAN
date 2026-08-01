@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PaddleOCR 票据实验室</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <p class="eyebrow">LOCAL DOCUMENT AI</p>
+        <h1>PaddleOCR 票据实验室</h1>
+        <p class="subtitle">在同一张发票上比较 PP-OCRv6 medium、small GPU 与 small CPU。</p>
+      </div>
+      <div id="service-status" class="status-list"></div>
+    </header>
+
+    <section class="workspace">
+      <aside class="controls card">
+        <label id="drop-zone" class="drop-zone">
+          <input id="file-input" type="file" accept="image/*,.pdf,application/pdf">
+          <span class="drop-icon">＋</span>
+          <strong>拖入发票或选择文件</strong>
+          <small>PNG、JPG、WEBP、TIFF 或 PDF，最大 100MB</small>
+        </label>
+
+        <div id="file-meta" class="file-meta muted">尚未选择文件</div>
+
+        <fieldset>
+          <legend>识别路径</legend>
+          <label><input type="checkbox" name="engine" value="ocr" checked> PP-OCRv6 medium</label>
+          <label><input type="checkbox" name="engine" value="ocr_small" checked> PP-OCRv6 small GPU</label>
+          <label><input type="checkbox" name="engine" value="ocr_small_cpu"> PP-OCRv6 small CPU</label>
+        </fieldset>
+
+        <section class="model-manager">
+          <div class="manager-title"><span>模型显存管理</span><button id="refresh-models" class="icon-button" title="刷新状态">↻</button></div>
+          <div id="model-manager-list" class="manager-list"><span class="muted">正在读取模型状态…</span></div>
+        </section>
+
+        <details>
+          <summary>解析选项</summary>
+          <label class="switch-row"><span>方向识别</span><input id="orientation" type="checkbox" checked></label>
+          <label class="switch-row unavailable"><span>印章识别（尚未部署）</span><input id="seal" type="checkbox" disabled></label>
+          <label class="switch-row"><span>返回可视化</span><input id="visualize" type="checkbox" checked></label>
+        </details>
+
+        <button id="run-button" class="primary" disabled>开始对比识别</button>
+        <button id="clear-button" class="secondary">清空结果</button>
+      </aside>
+
+      <section class="preview card">
+        <div class="section-title"><h2>输入预览</h2><span id="run-summary"></span></div>
+        <div id="preview-stage" class="preview-stage">
+          <p class="muted">上传票据后将在这里预览</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="results">
+      <div class="section-title"><h2>模型结果</h2><button id="copy-button" class="text-button">复制当前 JSON</button></div>
+      <nav id="result-tabs" class="tabs"></nav>
+      <article id="result-panel" class="result-panel card">
+        <p class="muted">运行识别后可在这里切换查看三个模型的结果。</p>
+      </article>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

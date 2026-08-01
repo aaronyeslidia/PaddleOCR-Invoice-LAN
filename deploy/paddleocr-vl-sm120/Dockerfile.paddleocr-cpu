@@ -1,0 +1,5 @@
+FROM local/paddleocr:3.7-sm120
+
+USER root
+RUN python -m pip uninstall -y paddlepaddle-gpu \
+    && python -m pip install --no-cache-dir paddlepaddle==3.2.1

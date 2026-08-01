@@ -1,0 +1,12 @@
+.env.local
+.env
+.firecrawl/
+deploy/ppocr-small-portable/models/
+PaddlePaddle/
+测试集/
+tmp/
+__pycache__/
+data/uploads/
+data/results/
+data/database/*.db
+*.log

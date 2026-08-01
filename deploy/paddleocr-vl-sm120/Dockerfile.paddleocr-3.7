@@ -1,0 +1,7 @@
+ARG BASE_IMAGE=ccr-2vdh3abv-pub.cnc.bj.baidubce.com/paddlepaddle/paddleocr-vl:latest-nvidia-gpu-sm120-offline
+FROM ${BASE_IMAGE}
+
+# PP-OCRv6 was introduced in PaddleOCR 3.7. Keep the official Blackwell
+# runtime and upgrade only the PaddleOCR/PaddleX Python packages.
+USER root
+RUN python -m pip install --no-cache-dir --upgrade "paddleocr[doc-parser]==3.7.0"

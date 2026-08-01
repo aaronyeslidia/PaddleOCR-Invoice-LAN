@@ -32,6 +32,7 @@
 ```text
 frontend/                         Web 测试界面
 manager/                          模型加载/卸载服务
+order_api/                        订单金额与正文提取 API（端口 8090）
 deploy/paddleocr-vl-sm120/        当前 RTX 5090 Docker 配置与 OCR YAML
 batch_invoice_ocr.py              批量发票测试
 compare_ocr_models.py             OCR 模型对比工具

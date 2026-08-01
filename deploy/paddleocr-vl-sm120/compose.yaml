@@ -120,6 +120,23 @@ services:
       timeout: 5s
       retries: 10
 
+  order-api:
+    build:
+      context: ../../order_api
+    image: local/paddleocr-order-api:latest
+    container_name: paddleocr-order-api
+    ports:
+      - "${ORDER_API_PORT:-8090}:8080"
+    environment:
+      - OCR_BACKEND_URL=http://pp-ocr-small-api:8080/ocr
+      - REQUEST_LIMIT_MB=100
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
   model-manager:
     build:
       context: ../../manager

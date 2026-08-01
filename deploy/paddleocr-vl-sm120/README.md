@@ -9,6 +9,7 @@ the small CPU/GPU paths are the supported options.
 - PP-OCRv6 small GPU: `http://localhost:8083/ocr`
 - PP-OCRv6 small CPU: `http://localhost:8084/ocr`
 - Test UI: `http://localhost:3000`
+- Order OCR API: `http://localhost:8090/recognize` (reuses small GPU)
 
 The GPU image uses the official NVIDIA Blackwell/SM120 runtime as its build
 base and upgrades PaddleOCR to 3.7.0. This base is an implementation detail;

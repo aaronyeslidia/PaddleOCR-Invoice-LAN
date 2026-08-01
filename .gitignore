@@ -4,6 +4,7 @@
 deploy/ppocr-small-portable/models/
 PaddlePaddle/
 测试集/
+测试2/
 tmp/
 __pycache__/
 data/uploads/
